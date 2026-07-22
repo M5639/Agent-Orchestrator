@@ -3,20 +3,36 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: AgentOS AI Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: agents
+    description: AI Agent management
+  - name: conversations
+    description: Agent conversation messages
+  - name: workflows
+    description: Agent workflow management
+  - name: knowledge
+    description: Knowledge base management
+  - name: marketplace
+    description: Agent marketplace
+  - name: analytics
+    description: Platform analytics
+  - name: models
+    description: AI model management
+  - name: integrations
+    description: Third-party integration management
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +40,571 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Agents ────────────────────────────────────────────────────────────────
+  /agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: List all agents for the current user
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, inactive, draft]
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of agents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Agent"
+    post:
+      operationId: createAgent
+      tags: [agents]
+      summary: Create a new agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentInput"
+      responses:
+        "201":
+          description: Created agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+
+  /agents/generate:
+    post:
+      operationId: generateAgent
+      tags: [agents]
+      summary: Auto-generate a complete agent from a natural language description
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentGenerateInput"
+      responses:
+        "200":
+          description: Generated agent configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentGenerateResult"
+
+  /agents/{agentId}:
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: Get a specific agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateAgent
+      tags: [agents]
+      summary: Update an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentUpdate"
+      responses:
+        "200":
+          description: Updated agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+    delete:
+      operationId: deleteAgent
+      tags: [agents]
+      summary: Delete an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /agents/{agentId}/deploy:
+    post:
+      operationId: deployAgent
+      tags: [agents]
+      summary: Deploy an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deployment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeployResult"
+
+  /agents/{agentId}/test:
+    post:
+      operationId: testAgent
+      tags: [agents]
+      summary: Test an agent with a sample message
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTestInput"
+      responses:
+        "200":
+          description: Test result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTestResult"
+
+  /agents/{agentId}/stats:
+    get:
+      operationId: getAgentStats
+      tags: [agents]
+      summary: Get stats for a single agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentStats"
+
+  # ─── Conversations ──────────────────────────────────────────────────────────
+  /agents/{agentId}/conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: List conversations for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of conversations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Start a new conversation with an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: New conversation with first reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /agents/{agentId}/conversations/{conversationId}/messages:
+    get:
+      operationId: listMessages
+      tags: [conversations]
+      summary: List messages in a conversation
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+    post:
+      operationId: sendMessage
+      tags: [conversations]
+      summary: Send a message in a conversation
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "200":
+          description: Agent reply message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  # ─── Workflows ──────────────────────────────────────────────────────────────
+  /agents/{agentId}/workflow:
+    get:
+      operationId: getWorkflow
+      tags: [workflows]
+      summary: Get the workflow for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent workflow
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+    put:
+      operationId: saveWorkflow
+      tags: [workflows]
+      summary: Save/update the workflow for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkflowInput"
+      responses:
+        "200":
+          description: Saved workflow
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Workflow"
+
+  # ─── Knowledge Base ─────────────────────────────────────────────────────────
+  /agents/{agentId}/knowledge:
+    get:
+      operationId: listKnowledgeDocs
+      tags: [knowledge]
+      summary: List knowledge base documents for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of knowledge documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeDoc"
+    post:
+      operationId: addKnowledgeDoc
+      tags: [knowledge]
+      summary: Add a knowledge base document
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KnowledgeDocInput"
+      responses:
+        "201":
+          description: Created knowledge document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeDoc"
+
+  /agents/{agentId}/knowledge/{docId}:
+    delete:
+      operationId: deleteKnowledgeDoc
+      tags: [knowledge]
+      summary: Delete a knowledge base document
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: docId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Marketplace ────────────────────────────────────────────────────────────
+  /marketplace:
+    get:
+      operationId: listMarketplaceAgents
+      tags: [marketplace]
+      summary: List agents in the marketplace
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [popular, newest, rating]
+      responses:
+        "200":
+          description: Marketplace listing
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketplaceAgent"
+
+  /marketplace/{listingId}/install:
+    post:
+      operationId: installMarketplaceAgent
+      tags: [marketplace]
+      summary: Install an agent from the marketplace
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Installed agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agent"
+
+  /marketplace/publish:
+    post:
+      operationId: publishToMarketplace
+      tags: [marketplace]
+      summary: Publish an agent to the marketplace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketplacePublishInput"
+      responses:
+        "201":
+          description: Published marketplace listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplaceAgent"
+
+  # ─── Analytics ──────────────────────────────────────────────────────────────
+  /analytics/overview:
+    get:
+      operationId: getAnalyticsOverview
+      tags: [analytics]
+      summary: Get platform-wide analytics overview
+      responses:
+        "200":
+          description: Analytics overview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsOverview"
+
+  /analytics/usage:
+    get:
+      operationId: getUsageTimeline
+      tags: [analytics]
+      summary: Get token/conversation usage over time
+      parameters:
+        - name: period
+          in: query
+          schema:
+            type: string
+            enum: [7d, 30d, 90d]
+      responses:
+        "200":
+          description: Usage timeline data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsageDataPoint"
+
+  /analytics/activity:
+    get:
+      operationId: getRecentActivity
+      tags: [analytics]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  # ─── Models ─────────────────────────────────────────────────────────────────
+  /models:
+    get:
+      operationId: listModels
+      tags: [models]
+      summary: List available AI models
+      responses:
+        "200":
+          description: Available models
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AiModel"
+
+  # ─── Integrations ────────────────────────────────────────────────────────────
+  /integrations:
+    get:
+      operationId: listIntegrations
+      tags: [integrations]
+      summary: List available integrations and connection status
+      responses:
+        "200":
+          description: Integrations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Integration"
+
+  /integrations/{integrationId}/connect:
+    post:
+      operationId: connectIntegration
+      tags: [integrations]
+      summary: Connect an integration
+      parameters:
+        - name: integrationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntegrationConnectInput"
+      responses:
+        "200":
+          description: Connected integration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Integration"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +612,517 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ─── Agent ────────────────────────────────────────────────────────────────
+    Agent:
+      type: object
+      required: [id, name, description, status, category, model, systemPrompt, avatarUrl, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, draft]
+        category:
+          type: string
+        model:
+          type: string
+        systemPrompt:
+          type: string
+        personality:
+          type: ["string", "null"]
+        goals:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            type: string
+        avatarUrl:
+          type: ["string", "null"]
+        avatarColor:
+          type: ["string", "null"]
+        totalConversations:
+          type: integer
+        totalMessages:
+          type: integer
+        successRate:
+          type: ["number", "null"]
+        avgResponseMs:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    AgentInput:
+      type: object
+      required: [name, description, category, model, systemPrompt]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        model:
+          type: string
+        systemPrompt:
+          type: string
+        personality:
+          type: string
+        goals:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            type: string
+        avatarColor:
+          type: string
+
+    AgentUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, draft]
+        category:
+          type: string
+        model:
+          type: string
+        systemPrompt:
+          type: string
+        personality:
+          type: string
+        goals:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            type: string
+        avatarColor:
+          type: string
+
+    AgentGenerateInput:
+      type: object
+      required: [prompt]
+      properties:
+        prompt:
+          type: string
+          description: Natural language description of the desired agent
+
+    AgentGenerateResult:
+      type: object
+      required: [name, description, category, model, systemPrompt, personality, goals, rules, suggestedIntegrations, avatarColor]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        model:
+          type: string
+        systemPrompt:
+          type: string
+        personality:
+          type: string
+        goals:
+          type: array
+          items:
+            type: string
+        rules:
+          type: array
+          items:
+            type: string
+        suggestedIntegrations:
+          type: array
+          items:
+            type: string
+        avatarColor:
+          type: string
+
+    AgentTestInput:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    AgentTestResult:
+      type: object
+      required: [response, latencyMs, tokensUsed]
+      properties:
+        response:
+          type: string
+        latencyMs:
+          type: integer
+        tokensUsed:
+          type: integer
+        success:
+          type: boolean
+
+    AgentStats:
+      type: object
+      required: [agentId, totalConversations, totalMessages, successRate, avgResponseMs, tokensUsed, last7Days]
+      properties:
+        agentId:
+          type: string
+        totalConversations:
+          type: integer
+        totalMessages:
+          type: integer
+        successRate:
+          type: number
+        avgResponseMs:
+          type: number
+        tokensUsed:
+          type: integer
+        last7Days:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageDataPoint"
+
+    DeployResult:
+      type: object
+      required: [success, agentId, deployedAt]
+      properties:
+        success:
+          type: boolean
+        agentId:
+          type: string
+        deployedAt:
+          type: string
+        endpointUrl:
+          type: ["string", "null"]
+
+    # ─── Conversation / Message ───────────────────────────────────────────────
+    Conversation:
+      type: object
+      required: [id, agentId, title, messageCount, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+        agentId:
+          type: string
+        title:
+          type: string
+        messageCount:
+          type: integer
+        lastMessage:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    Message:
+      type: object
+      required: [id, conversationId, role, content, createdAt]
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        tokensUsed:
+          type: ["integer", "null"]
+        latencyMs:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    MessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    # ─── Workflow ─────────────────────────────────────────────────────────────
+    Workflow:
+      type: object
+      required: [id, agentId, nodes, edges, updatedAt]
+      properties:
+        id:
+          type: string
+        agentId:
+          type: string
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowEdge"
+        updatedAt:
+          type: string
+
+    WorkflowNode:
+      type: object
+      required: [id, type, label, x, y]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [ai, condition, api, delay, email, sms, whatsapp, telegram, discord, slack, database, calendar, crm, sheets, file, pdf, ocr, voice, image, code]
+        label:
+          type: string
+        x:
+          type: number
+        y:
+          type: number
+        config:
+          type: object
+          additionalProperties: true
+
+    WorkflowEdge:
+      type: object
+      required: [id, source, target]
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        label:
+          type: ["string", "null"]
+
+    WorkflowInput:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowEdge"
+
+    # ─── Knowledge ────────────────────────────────────────────────────────────
+    KnowledgeDoc:
+      type: object
+      required: [id, agentId, name, type, status, createdAt]
+      properties:
+        id:
+          type: string
+        agentId:
+          type: string
+        name:
+          type: string
+        type:
+          type: string
+          enum: [pdf, word, excel, powerpoint, txt, markdown, csv, website]
+        status:
+          type: string
+          enum: [processing, ready, failed]
+        sizeBytes:
+          type: ["integer", "null"]
+        chunkCount:
+          type: ["integer", "null"]
+        url:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    KnowledgeDocInput:
+      type: object
+      required: [name, type]
+      properties:
+        name:
+          type: string
+        type:
+          type: string
+          enum: [pdf, word, excel, powerpoint, txt, markdown, csv, website]
+        content:
+          type: string
+        url:
+          type: string
+
+    # ─── Marketplace ──────────────────────────────────────────────────────────
+    MarketplaceAgent:
+      type: object
+      required: [id, name, description, category, author, rating, installs, price, avatarColor, createdAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: string
+        author:
+          type: string
+        rating:
+          type: number
+        installs:
+          type: integer
+        price:
+          type: number
+        avatarColor:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+
+    MarketplacePublishInput:
+      type: object
+      required: [agentId, price, tags]
+      properties:
+        agentId:
+          type: string
+        price:
+          type: number
+        tags:
+          type: array
+          items:
+            type: string
+
+    # ─── Analytics ────────────────────────────────────────────────────────────
+    AnalyticsOverview:
+      type: object
+      required: [totalAgents, activeAgents, totalConversations, totalMessages, successRate, avgResponseMs, totalTokensUsed, estimatedCost, topAgents]
+      properties:
+        totalAgents:
+          type: integer
+        activeAgents:
+          type: integer
+        totalConversations:
+          type: integer
+        totalMessages:
+          type: integer
+        successRate:
+          type: number
+        avgResponseMs:
+          type: number
+        totalTokensUsed:
+          type: integer
+        estimatedCost:
+          type: number
+        topAgents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentSummary"
+
+    AgentSummary:
+      type: object
+      required: [id, name, conversations, successRate, avatarColor]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        conversations:
+          type: integer
+        successRate:
+          type: number
+        avatarColor:
+          type: string
+
+    UsageDataPoint:
+      type: object
+      required: [date, conversations, messages, tokensUsed]
+      properties:
+        date:
+          type: string
+        conversations:
+          type: integer
+        messages:
+          type: integer
+        tokensUsed:
+          type: integer
+
+    ActivityEvent:
+      type: object
+      required: [id, type, description, agentName, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [agent_created, agent_deployed, agent_tested, conversation_started, knowledge_added, marketplace_install]
+        description:
+          type: string
+        agentName:
+          type: string
+        agentId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # ─── Models ───────────────────────────────────────────────────────────────
+    AiModel:
+      type: object
+      required: [id, name, provider, contextWindow, inputCostPer1k, outputCostPer1k, available]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+          enum: [openai, anthropic, google, deepseek, xai, mistral, ollama]
+        contextWindow:
+          type: integer
+        inputCostPer1k:
+          type: number
+        outputCostPer1k:
+          type: number
+        available:
+          type: boolean
+        description:
+          type: ["string", "null"]
+
+    # ─── Integrations ─────────────────────────────────────────────────────────
+    Integration:
+      type: object
+      required: [id, name, category, connected, iconUrl]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+          enum: [communication, storage, crm, ecommerce, payments, productivity, automation]
+        connected:
+          type: boolean
+        iconUrl:
+          type: string
+        description:
+          type: string
+
+    IntegrationConnectInput:
+      type: object
+      required: [credentials]
+      properties:
+        credentials:
+          type: object
+          additionalProperties: true

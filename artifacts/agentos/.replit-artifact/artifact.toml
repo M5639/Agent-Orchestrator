@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "AgentOS AI"
+version = "1.0.0"
+id = "artifacts/agentos"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23149
+
+[services.development]
+run = "pnpm --filter @workspace/agentos run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/agentos", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/agentos/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23149"
+BASE_PATH = "/"
